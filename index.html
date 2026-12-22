@@ -241,13 +241,11 @@ body::after {
 .flying-paper {
   position: absolute;
   width: var(--pw, 128px); height: var(--ph, 174px);
-  padding: 8px 8px 22px;
-  border-radius: 4px;
+  padding: 8px 8px 22px; border-radius: 4px;
   background: linear-gradient(145deg, #e7d8b9, #bfa77c 55%, #8f744c);
   box-shadow: 0 14px 28px rgba(0,0,0,0.65), inset 0 0 18px rgba(55,28,10,0.45);
   border: 1px solid rgba(70,35,20,0.45);
-  color: #2c1910; font: 700 0.65rem 'Cinzel Decorative', serif;
-  text-align: center;
+  color: #2c1910; font: 700 0.65rem 'Cinzel Decorative', serif; text-align: center;
   animation: paperDrift var(--dur, 1.8s) cubic-bezier(.22,.85,.36,1) infinite;
 }
 .flying-paper::before {
@@ -256,19 +254,10 @@ body::after {
   margin-bottom: 5px;
 }
 @keyframes paperDrift {
-  0% {
-    transform: translate3d(var(--sx, -20vw), var(--sy, 110vh), -120px) rotate3d(1, 0.7, 0.4, var(--r0, -35deg)) scale(0.75);
-    opacity: 0;
-  }
+  0% { transform: translate3d(var(--sx, -20vw), var(--sy, 110vh), -120px) rotate3d(1, 0.7, 0.4, var(--r0, -35deg)) scale(0.75); opacity: 0; }
   15% { opacity: 0.78; }
-  55% {
-    transform: translate3d(var(--mx, 48vw), var(--my, 38vh), 160px) rotate3d(-0.6, 1, 0.8, var(--r1, 145deg)) scale(1.18);
-    opacity: 0.88;
-  }
-  100% {
-    transform: translate3d(var(--ex, 122vw), var(--ey, -32vh), 260px) rotate3d(0.8, -0.5, 1, var(--r2, 320deg)) scale(0.92);
-    opacity: 0;
-  }
+  55% { transform: translate3d(var(--mx, 48vw), var(--my, 38vh), 160px) rotate3d(-0.6, 1, 0.8, var(--r1, 145deg)) scale(1.18); opacity: 0.88; }
+  100% { transform: translate3d(var(--ex, 122vw), var(--ey, -32vh), 260px) rotate3d(0.8, -0.5, 1, var(--r2, 320deg)) scale(0.92); opacity: 0; }
 }
 
 #roleSidebar { position: relative; z-index: 66; padding: 18px; border-right: 1px solid var(--glass-border); background: var(--glass-dark); backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
@@ -448,7 +437,9 @@ body::after {
 </section>
 
 <script>
-const APPS_SCRIPT_URL = '';
+// ✅ ใส่ URL Google Apps Script ของคุณให้แล้ว
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwnfxWvhNoDOf5Jrr-qr4gyNbf6HorC_0aMKnfx9q8L4X6seTmTzlaIOZgeroKCySRW/exec';
+
 const ROLE_CARDS = {
   innocent:  { name: 'คนธรรมดา',    glow: 'glow-innocent', img: 'https://i.postimg.cc/4xGWZK68/mi-m-ch-x-45-20261222185456.png' },
   detective: { name: 'นักสืบ',      glow: 'glow-innocent', img: null, darkCard: true },
@@ -480,6 +471,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let currentUser = JSON.parse(localStorage.getItem('rdc_user') || 'null');
 let selectedProv = 'Facebook', currentRole = 'innocent';
 let isAlive = true, isLoverBound = false, lastVictim = null;
+let currentRoomCode = '';
 let createdRooms = new Set();
 let killerCooldownUntil = { killer1: 0, killer2: 0 };
 let detectiveClues = [
@@ -487,6 +479,27 @@ let detectiveClues = [
   'เลคเชอร์คดี: รอยเท้าบนพรมห้องโถงมีจังหวะก้าวสั้นกว่าปกติ'
 ];
 let paperStormTimer = null;
+
+// ฟังก์ชันคุยกับ Google Apps Script (ไม่ติด CORS)
+function gasPost(payload) {
+  if (!APPS_SCRIPT_URL) return Promise.resolve({ ok: false });
+  return fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  }).then(r => r.json()).catch(() => ({ ok: false }));
+}
+
+async function loadAnnouncements() {
+  if (!APPS_SCRIPT_URL) return;
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?action=announcements`).then(r => r.json());
+    if (res.ok && Array.isArray(res.announcements) && res.announcements.length) {
+      $('bellList').innerHTML = res.announcements
+        .map(a => `<p>• <strong>${a.title}:</strong> ${a.message}</p>`).join('');
+    }
+  } catch (_) {}
+}
 
 const cv = $('fx'), ctx = cv.getContext('2d');
 let sparks = [];
@@ -600,6 +613,7 @@ $('enter').onclick = async () => {
   $('light').classList.remove('on');
   $('stage').classList.add('home-mode');
   setTimeout(camera, 400);
+  loadAnnouncements();
 };
 
 function renderAccount() {
@@ -612,28 +626,30 @@ function renderAccount() {
 }
 function openModal(id) { $(id).classList.add('open'); }
 function closeModal(id) { $(id).classList.remove('open'); }
-$('bellBtn').onclick = () => openModal('bellModal');
+$('bellBtn').onclick = () => { loadAnnouncements(); openModal('bellModal'); };
 $('btnOpenAuth').onclick = () => openModal('authModal');
 document.querySelectorAll('.prov-btn').forEach(b => b.onclick = () => {
   document.querySelectorAll('.prov-btn').forEach(x => x.classList.remove('active'));
   b.classList.add('active'); selectedProv = b.dataset.prov;
 });
-$('btnSubmitAuth').onclick = () => {
+$('btnSubmitAuth').onclick = async () => {
   const link = $('regLink').value.trim(), name = $('regName').value.trim(), pin = $('regPin').value.trim();
   if (!link || !name || pin.length < 4) return alert('กรุณากรอกข้อมูลให้ครบและตั้ง PIN 4-5 หลัก');
   const id = String(Math.floor(10000 + Math.random()*90000));
   currentUser = { name, provider: selectedProv, link, pin, id };
   localStorage.setItem('rdc_user', JSON.stringify(currentUser));
   renderAccount(); closeModal('authModal');
-  if (APPS_SCRIPT_URL) fetch(APPS_SCRIPT_URL, { method:'POST', body: JSON.stringify({ action:'register', ...currentUser }) }).catch(()=>{});
+  await gasPost({ action: 'register', ...currentUser });
   alert(`สมัครสำเร็จ! ID ของคุณคือ ${id}`);
 };
 function requireAuth() { if (!currentUser) { openModal('authModal'); return false; } return true; }
 
-$('btnCreateRoom').onclick = () => {
+$('btnCreateRoom').onclick = async () => {
   if (!requireAuth()) return;
   const max = Math.min(15, Math.max(2, +$('maxPlayers').value || 10));
-  const code = String(Math.floor(1000 + Math.random()*9000));
+  let code = String(Math.floor(1000 + Math.random()*9000));
+  const res = await gasPost({ action: 'create_room', host_id: currentUser.id, host_name: currentUser.name, max_players: max });
+  if (res.ok && res.room_code) code = String(res.room_code);
   createdRooms.add(code);
   enterRoomWithShuffle(code, true, max);
 };
@@ -645,6 +661,7 @@ $('btnJoinRoom').onclick = () => {
 };
 
 async function enterRoomWithShuffle(code, isHost, max) {
+  currentRoomCode = code;
   $('roomBadge').textContent = `ROOM: ${code} (${max} คน)`;
   $('hostControls').style.display = isHost ? 'flex' : 'none';
   if (createdRooms.has(code)) {
@@ -678,6 +695,7 @@ async function enterRoomWithShuffle(code, isHost, max) {
     $('shuffleStatus').textContent = 'ไพ่กำลังสลายเป็นกองไฟ...';
     winner.el.classList.add('ash-dissolve'); burst(innerWidth/2, innerHeight/2, 180, 11); await sleep(900);
     overlay.classList.remove('open');
+    gasPost({ action: 'shuffle_roles', room_code: code });
   }
   $('gameRoom').classList.add('open');
   addMsg('system', `เข้าสู่ห้อง ${code} แล้ว — บทบาทถูกล็อคไว้ด้านซ้าย`);
@@ -690,8 +708,7 @@ function triggerPaperStorm(mode = 'vote', durationMs = 12000) {
   const labels = mode === 'death'
     ? ['DECEASED', 'CASE FILE', 'ASH', 'NOTE', 'ROSE']
     : ['VOTE', 'BALLOT', 'SUSPECT', 'RED PRESS', 'CASE'];
-  const count = 18;
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < 18; i++) {
     const p = document.createElement('div');
     p.className = 'flying-paper';
     const fromLeft = i % 2 === 0;
@@ -721,7 +738,11 @@ function stopPaperStorm() {
 }
 
 $('btnLeaveRoom').onclick = () => { stopPaperStorm(); $('gameRoom').classList.remove('open'); };
-$('btnEndRoom').onclick = () => { stopPaperStorm(); $('gameRoom').classList.remove('red-alert'); $('voteBar').classList.remove('open'); addMsg('system', 'Host ได้ยุติแชทโรลเพลย์แล้ว'); };
+$('btnEndRoom').onclick = () => {
+  stopPaperStorm(); $('gameRoom').classList.remove('red-alert'); $('voteBar').classList.remove('open');
+  addMsg('system', 'Host ได้ยุติแชทโรลเพลย์แล้ว');
+  if (currentRoomCode && currentUser) gasPost({ action: 'log_event', room_code: currentRoomCode, type: 'end_room', actor_id: currentUser.id });
+};
 $('demoRoleSwitch').onchange = e => { currentRole = e.target.value; renderRoleUI(); };
 
 function renderRoleUI() {
@@ -780,11 +801,13 @@ window.doKill = () => {
   $('gameRoom').classList.add('red-alert');
   triggerPaperStorm('death', 14000);
   addMsg('system', `ฆาตกร ได้ทำการฆ่า ${t} เพราะ ${r} (หลักฐาน: ${c})`);
+  if (currentRoomCode && currentUser) gasPost({ action: 'log_event', room_code: currentRoomCode, type: 'kill', actor_id: currentUser.id, target: t, reason: r, clue: c });
   openVoteBar('death'); renderRoleUI();
 };
 window.doSave = () => {
   stopPaperStorm();
   addMsg('system', `แพทย์ได้ช่วยชีวิต ${lastVictim} สำเร็จ!`);
+  if (currentRoomCode && currentUser) gasPost({ action: 'log_event', room_code: currentRoomCode, type: 'heal', actor_id: currentUser.id, target: lastVictim });
   lastVictim = null; $('gameRoom').classList.remove('red-alert'); renderRoleUI();
 };
 window.doBind = () => { isLoverBound = true; addMsg('system', `💞 คู่รักผูกชะตาแล้ว ("รักกันอยู่ดี ๆ ม่องเท่งได้ไง")`); renderRoleUI(); };
@@ -798,13 +821,19 @@ function openVoteBar(mode = 'vote') {
     b.onclick = () => {
       stopPaperStorm();
       addMsg('system', `${currentUser?.name||'ผู้เล่น'} โหวตไพ่เบอร์ ${i}`);
+      if (currentRoomCode && currentUser) gasPost({ action: 'log_event', room_code: currentRoomCode, type: 'vote_done', actor_id: currentUser.id, target: `ไพ่เบอร์ ${i}` });
       bar.classList.remove('open'); $('gameRoom').classList.remove('red-alert');
     };
     bar.append(b);
   }
   bar.classList.add('open');
 }
-$('btnRedPress').onclick = () => { $('gameRoom').classList.add('red-alert'); addMsg('system', '🚨 @กดแดง เรียกประชุมโหวต!'); openVoteBar('vote'); };
+$('btnRedPress').onclick = () => {
+  $('gameRoom').classList.add('red-alert');
+  addMsg('system', '🚨 @กดแดง เรียกประชุมโหวต!');
+  if (currentRoomCode && currentUser) gasPost({ action: 'log_event', room_code: currentRoomCode, type: 'red_press', actor_id: currentUser.id });
+  openVoteBar('vote');
+};
 
 function addMsg(type, text, sender) {
   const d = document.createElement('div'); d.className = `msg ${type}`;
