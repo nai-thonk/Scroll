@@ -29,7 +29,6 @@ html, body {
   font-family: 'Prompt', 'Charm', sans-serif;
   perspective: 1400px;
 }
-/* ฝุ่นฟิล์มเกรนทับทั้งจอ ทำให้ภาพนิ่งดูมีมิติ */
 body::before {
   content: ''; position: fixed; inset: -50%; z-index: 200; pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
@@ -40,7 +39,6 @@ body::before {
   0% { transform: translate(0,0); } 25% { transform: translate(-2%,1%); }
   50% { transform: translate(1%,-2%); } 75% { transform: translate(2%,2%); } 100% { transform: translate(0,0); }
 }
-/* วิกเน็ตต์ขอบมืด โฟกัสกลางจอแบบภาพยนตร์ */
 body::after {
   content: ''; position: fixed; inset: 0; z-index: 199; pointer-events: none;
   background: radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,0.28) 78%, rgba(0,0,0,0.62) 100%);
@@ -118,7 +116,7 @@ body::after {
 #enter.on { opacity: 1; visibility: visible; }
 #enter:active { transform: scale(0.92); }
 
-/* 2. ไฟฉาย & ป้ายบทสั้น (อยู่เหนือม่านไฟฉายเสมอ) */
+/* 2. ไฟฉาย & ป้ายบทสั้น */
 #light {
   position: fixed; inset: 0; z-index: 45; pointer-events: none; opacity: 0; transition: opacity 0.65s ease;
   background: radial-gradient(
@@ -227,20 +225,53 @@ body::after {
 /* 5. ห้องแชท & สเตตัสบทบาท */
 #gameRoom { position: fixed; inset: 0; z-index: 60; display: none; grid-template-columns: 280px 1fr; background: radial-gradient(circle at center, #1b1013, #070506); }
 #gameRoom.open { display: grid; }
-#gameRoom.red-alert {
-  animation: redAlertPulse 1.05s ease-in-out infinite;
-}
+#gameRoom.red-alert { animation: redAlertPulse 1.05s ease-in-out infinite; }
 @keyframes redAlertPulse {
-  0%, 100% {
-    background: radial-gradient(circle at center, rgba(184,20,47,0.32), #070506 78%);
-    box-shadow: inset 0 0 110px rgba(184,20,47,0.22);
+  0%, 100% { background: radial-gradient(circle at center, rgba(184,20,47,0.32), #070506 78%); box-shadow: inset 0 0 110px rgba(184,20,47,0.22); }
+  50% { background: radial-gradient(circle at center, rgba(255,42,77,0.6), #150408 82%); box-shadow: inset 0 0 230px rgba(255,42,77,0.55); }
+}
+
+/* พื้นหลังกระดาษลอยไปลอยมาแรงๆ ตอนกดโหวตหรือมีคนตาย */
+#paperStorm {
+  position: fixed; inset: 0; z-index: 64; pointer-events: none;
+  overflow: hidden; opacity: 0; transition: opacity 0.35s ease;
+  background: radial-gradient(circle at center, rgba(184,20,47,0.16), rgba(8,2,4,0.58));
+}
+#paperStorm.active { opacity: 1; }
+.flying-paper {
+  position: absolute;
+  width: var(--pw, 128px); height: var(--ph, 174px);
+  padding: 8px 8px 22px;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #e7d8b9, #bfa77c 55%, #8f744c);
+  box-shadow: 0 14px 28px rgba(0,0,0,0.65), inset 0 0 18px rgba(55,28,10,0.45);
+  border: 1px solid rgba(70,35,20,0.45);
+  color: #2c1910; font: 700 0.65rem 'Cinzel Decorative', serif;
+  text-align: center;
+  animation: paperDrift var(--dur, 1.8s) cubic-bezier(.22,.85,.36,1) infinite;
+}
+.flying-paper::before {
+  content: ''; display: block; height: 78%;
+  background: repeating-linear-gradient(-25deg, rgba(25,12,10,0.12) 0 6px, transparent 6px 14px), rgba(35,18,14,0.22);
+  margin-bottom: 5px;
+}
+@keyframes paperDrift {
+  0% {
+    transform: translate3d(var(--sx, -20vw), var(--sy, 110vh), -120px) rotate3d(1, 0.7, 0.4, var(--r0, -35deg)) scale(0.75);
+    opacity: 0;
   }
-  50% {
-    background: radial-gradient(circle at center, rgba(255,42,77,0.6), #150408 82%);
-    box-shadow: inset 0 0 230px rgba(255,42,77,0.55);
+  15% { opacity: 0.78; }
+  55% {
+    transform: translate3d(var(--mx, 48vw), var(--my, 38vh), 160px) rotate3d(-0.6, 1, 0.8, var(--r1, 145deg)) scale(1.18);
+    opacity: 0.88;
+  }
+  100% {
+    transform: translate3d(var(--ex, 122vw), var(--ey, -32vh), 260px) rotate3d(0.8, -0.5, 1, var(--r2, 320deg)) scale(0.92);
+    opacity: 0;
   }
 }
-#roleSidebar { padding: 18px; border-right: 1px solid var(--glass-border); background: var(--glass-dark); backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+
+#roleSidebar { position: relative; z-index: 66; padding: 18px; border-right: 1px solid var(--glass-border); background: var(--glass-dark); backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
 .role-label { font-size: 1.05rem; font-weight: 700; padding: 10px 14px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-border); }
 .glow-doctor { color: #fff; text-shadow: 0 0 12px var(--green), 0 0 24px var(--green); }
 .glow-guard { color: #fff; text-shadow: 0 0 12px var(--blue), 0 0 24px var(--blue); }
@@ -257,7 +288,7 @@ body::after {
 .status-detective { background: rgba(10,10,12,0.85); border-color: rgba(255,204,51,0.45); color: #f3e6cf; }
 .protected-banner { padding: 7px 10px; border-radius: 10px; text-align: center; border: 1px solid var(--blue); background: rgba(76,201,240,0.16); color: #dff7ff; font-size: 0.8rem; }
 
-#chatArea { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+#chatArea { position: relative; z-index: 66; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
 #chatTop { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--glass-border); background: var(--glass-dark); backdrop-filter: blur(12px); }
 #chatLog { flex: 1; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 .msg { max-width: 78%; padding: 10px 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--glass-border); backdrop-filter: blur(12px); font-size: 0.92rem; align-self: flex-start; }
@@ -266,17 +297,12 @@ body::after {
 .msg-meta { font-size: 0.72rem; opacity: 0.75; margin-bottom: 3px; display: flex; gap: 8px; }
 .reply-btn { background: none; border: 0; color: var(--gold); cursor: pointer; font-size: 0.72rem; }
 #voteBar { display: none; gap: 8px; padding: 10px 14px; overflow-x: auto; background: rgba(20,8,10,0.88); border-top: 1px solid var(--rose); }
-#voteBar.open {
-  display: flex;
-  animation: sirenBar 0.85s ease-in-out infinite;
-}
+#voteBar.open { display: flex; animation: sirenBar 0.85s ease-in-out infinite; }
 @keyframes sirenBar {
   0%, 100% { box-shadow: 0 -2px 16px rgba(184,20,47,0.45); border-top-color: var(--rose); }
   50% { box-shadow: 0 -2px 38px rgba(255,42,77,0.95); border-top-color: var(--crimson); }
 }
-#voteBar.open .vote-card {
-  animation: voteCardPulse 1.15s ease-in-out infinite;
-}
+#voteBar.open .vote-card { animation: voteCardPulse 1.15s ease-in-out infinite; }
 #voteBar.open .vote-card:nth-child(odd) { animation-delay: 0.25s; }
 @keyframes voteCardPulse {
   0%, 100% { border-color: var(--glass-border); transform: translateY(0); }
@@ -383,6 +409,7 @@ body::after {
 </div>
 
 <section id="gameRoom">
+  <div id="paperStorm" aria-hidden="true"></div>
   <aside id="roleSidebar">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <strong id="roomBadge">ROOM: ----</strong>
@@ -459,6 +486,7 @@ let detectiveClues = [
   'เลคเชอร์คดี: ฆาตกรคนแรกทิ้งกลิ่นกำมะถันเจือจางบนกุหลาบแห้ง',
   'เลคเชอร์คดี: รอยเท้าบนพรมห้องโถงมีจังหวะก้าวสั้นกว่าปกติ'
 ];
+let paperStormTimer = null;
 
 const cv = $('fx'), ctx = cv.getContext('2d');
 let sparks = [];
@@ -656,8 +684,44 @@ async function enterRoomWithShuffle(code, isHost, max) {
   renderRoleUI();
 }
 
-$('btnLeaveRoom').onclick = () => $('gameRoom').classList.remove('open');
-$('btnEndRoom').onclick = () => addMsg('system', 'Host ได้ยุติแชทโรลเพลย์แล้ว');
+function triggerPaperStorm(mode = 'vote', durationMs = 12000) {
+  const storm = $('paperStorm');
+  storm.innerHTML = '';
+  const labels = mode === 'death'
+    ? ['DECEASED', 'CASE FILE', 'ASH', 'NOTE', 'ROSE']
+    : ['VOTE', 'BALLOT', 'SUSPECT', 'RED PRESS', 'CASE'];
+  const count = 18;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'flying-paper';
+    const fromLeft = i % 2 === 0;
+    p.style.setProperty('--pw', `${96 + Math.random() * 68}px`);
+    p.style.setProperty('--ph', `${136 + Math.random() * 84}px`);
+    p.style.setProperty('--sx', `${fromLeft ? -25 - Math.random() * 20 : 105 + Math.random() * 20}vw`);
+    p.style.setProperty('--sy', `${55 + Math.random() * 65}vh`);
+    p.style.setProperty('--mx', `${25 + Math.random() * 50}vw`);
+    p.style.setProperty('--my', `${15 + Math.random() * 65}vh`);
+    p.style.setProperty('--ex', `${fromLeft ? 115 + Math.random() * 25 : -35 - Math.random() * 20}vw`);
+    p.style.setProperty('--ey', `${-35 - Math.random() * 30}vh`);
+    p.style.setProperty('--r0', `${-60 + Math.random() * 120}deg`);
+    p.style.setProperty('--r1', `${120 + Math.random() * 220}deg`);
+    p.style.setProperty('--r2', `${260 + Math.random() * 300}deg`);
+    p.style.setProperty('--dur', `${1.25 + Math.random() * 1.15}s`);
+    p.style.animationDelay = `${-Math.random() * 1.6}s`;
+    p.textContent = labels[i % labels.length];
+    storm.append(p);
+  }
+  storm.classList.add('active');
+  clearTimeout(paperStormTimer);
+  paperStormTimer = setTimeout(stopPaperStorm, durationMs);
+}
+function stopPaperStorm() {
+  clearTimeout(paperStormTimer);
+  $('paperStorm').classList.remove('active');
+}
+
+$('btnLeaveRoom').onclick = () => { stopPaperStorm(); $('gameRoom').classList.remove('open'); };
+$('btnEndRoom').onclick = () => { stopPaperStorm(); $('gameRoom').classList.remove('red-alert'); $('voteBar').classList.remove('open'); addMsg('system', 'Host ได้ยุติแชทโรลเพลย์แล้ว'); };
 $('demoRoleSwitch').onchange = e => { currentRole = e.target.value; renderRoleUI(); };
 
 function renderRoleUI() {
@@ -669,7 +733,7 @@ function renderRoleUI() {
     const rem = Math.max(0, Math.ceil((killerCooldownUntil[currentRole] - Date.now()) / 1000));
     box.innerHTML = `<div class="status-card status-killer">
       <strong>🔪 สเตตัสฆาตกร (${currentRole === 'killer1' ? 'กวาง' : 'คนที่ 2'})</strong>
-      <p style="font-size:.76rem;opacity:.85;margin:4px 0">คูลดาวน์แยกอิสระ: ${rem > 0 ? rem + ' วิ' : 'พร้อมลงมือ'}</p>
+      <p id="killerCdText" style="font-size:.76rem;opacity:.85;margin:4px 0">คูลดาวน์แยกอิสระ: ${rem > 0 ? rem + ' วิ' : 'พร้อมลงมือ'}</p>
       <input id="kTarget" class="input-inline" placeholder=":@ พิมพ์ชื่อเหยื่อ">
       <input id="kReason" class="input-inline" placeholder="ฆ่าทำไม...">
       <input id="kClue" class="input-inline" placeholder="ทิ้งหลักฐาน...">
@@ -700,29 +764,47 @@ function renderRoleUI() {
   } else { box.innerHTML = ''; }
 }
 
+setInterval(() => {
+  const el = $('killerCdText');
+  if (!el || (currentRole !== 'killer1' && currentRole !== 'killer2')) return;
+  const rem = Math.max(0, Math.ceil((killerCooldownUntil[currentRole] - Date.now()) / 1000));
+  el.textContent = `คูลดาวน์แยกอิสระ: ${rem > 0 ? rem + ' วิ' : 'พร้อมลงมือ'}`;
+}, 1000);
+
 window.doKill = () => {
   if (killerCooldownUntil[currentRole] > Date.now()) return alert('ฆาตกรคนนี้กำลังติดคูลดาวน์อยู่');
   const t = $('kTarget').value || 'ไพ่เบอร์ 2', r = $('kReason').value || 'ความแค้น', c = $('kClue').value || 'กุหลาบไหม้';
   killerCooldownUntil[currentRole] = Date.now() + 30000;
   detectiveClues.push(`เลคเชอร์ใหม่: ฆ่า ${t} เพราะ ${r} (ร่องรอย: ${c})`);
-  lastVictim = t; $('gameRoom').classList.add('red-alert');
+  lastVictim = t;
+  $('gameRoom').classList.add('red-alert');
+  triggerPaperStorm('death', 14000);
   addMsg('system', `ฆาตกร ได้ทำการฆ่า ${t} เพราะ ${r} (หลักฐาน: ${c})`);
-  openVoteBar(); renderRoleUI();
+  openVoteBar('death'); renderRoleUI();
 };
-window.doSave = () => { addMsg('system', `แพทย์ได้ช่วยชีวิต ${lastVictim} สำเร็จ!`); lastVictim = null; $('gameRoom').classList.remove('red-alert'); renderRoleUI(); };
+window.doSave = () => {
+  stopPaperStorm();
+  addMsg('system', `แพทย์ได้ช่วยชีวิต ${lastVictim} สำเร็จ!`);
+  lastVictim = null; $('gameRoom').classList.remove('red-alert'); renderRoleUI();
+};
 window.doBind = () => { isLoverBound = true; addMsg('system', `💞 คู่รักผูกชะตาแล้ว ("รักกันอยู่ดี ๆ ม่องเท่งได้ไง")`); renderRoleUI(); };
 window.doGuard = () => { $('protectedStatus').style.display = 'block'; addMsg('system', `ผู้พิทักษ์กางโล่แล้ว ("อุ๊ย ผีแตะฉันหรอ รู้สึกคัน ๆ เลย")`); };
 
-function openVoteBar() {
+function openVoteBar(mode = 'vote') {
+  triggerPaperStorm(mode, 14000);
   const bar = $('voteBar'); bar.innerHTML = '';
   for (let i = 1; i <= 8; i++) {
     const b = document.createElement('button'); b.className = 'vote-card'; b.textContent = `ไพ่เบอร์ ${i}`;
-    b.onclick = () => { addMsg('system', `${currentUser?.name||'ผู้เล่น'} โหวตไพ่เบอร์ ${i}`); bar.classList.remove('open'); $('gameRoom').classList.remove('red-alert'); };
+    b.onclick = () => {
+      stopPaperStorm();
+      addMsg('system', `${currentUser?.name||'ผู้เล่น'} โหวตไพ่เบอร์ ${i}`);
+      bar.classList.remove('open'); $('gameRoom').classList.remove('red-alert');
+    };
     bar.append(b);
   }
   bar.classList.add('open');
 }
-$('btnRedPress').onclick = () => { $('gameRoom').classList.add('red-alert'); addMsg('system', '🚨 @กดแดง เรียกประชุมโหวต!'); openVoteBar(); };
+$('btnRedPress').onclick = () => { $('gameRoom').classList.add('red-alert'); addMsg('system', '🚨 @กดแดง เรียกประชุมโหวต!'); openVoteBar('vote'); };
 
 function addMsg(type, text, sender) {
   const d = document.createElement('div'); d.className = `msg ${type}`;
